@@ -52,6 +52,13 @@ describe('HTTP methods', () => {
 });
 
 
+describe('registered client companies', () => {
+  const e = { CLIENT_ORIGINS: 'https://app.acme.com, https://other.example' };
+  test('a registered origin may be returned to', () => expect(allowedReturn('https://app.acme.com/auth?x=1', e)?.origin).toBe('https://app.acme.com'));
+  test.each(['https://acme.com/', 'https://evil.app.acme.com/', 'http://app.acme.com/', 'https://app.acme.com:8443/', 'https://app.acme.com.evil.com/'])('refuses %s', (u) => expect(allowedReturn(u, e)).toBeNull());
+  test('nothing is registered by default', () => expect(allowedReturn('https://app.acme.com/')).toBeNull());
+});
+
 describe('where a visitor may be sent back', () => {
   test.each([
     'https://grow.flisk.si/auth/done', 'https://chat.flisk.si/', 'https://learn.flisk.si/x?y=1', 'https://flisk.sh/#pricing',
@@ -124,7 +131,7 @@ describe('sign-in flow', () => {
     }
   });
 
-  test("/llms.txt returns a cacheable plain-text description of Flisk Login", async () => {
+  test("/llms.txt returns a cacheable plain-text description of Flisk Account", async () => {
     const response = await get("/llms.txt");
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/plain");
@@ -136,7 +143,7 @@ describe('sign-in flow', () => {
       "https://chat.flisk.si/",
       "https://learn.flisk.si/",
     ]);
-    expect(body).toMatch(/^# Flisk Login\n\n> \S/);
+    expect(body).toMatch(/^# Flisk Account\n\n> \S/);
     const cache = response.headers.get("cache-control");
     expect(cache).toBeTruthy();
   });
@@ -150,7 +157,7 @@ describe('sign-in flow', () => {
       expect(description).toBeTruthy();
       expect(description[1].length).toBeGreaterThan(50);
       expect(description[1].length).toBeLessThan(160);
-      expect(description[1]).toContain('One GitHub sign-in');
+      expect(description[1]).toContain('Flisk Account');
     }
   });
   test('the landing and error pages declare an icon, and /favicon.ico is not a 404', async () => {
