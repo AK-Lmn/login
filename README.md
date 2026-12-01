@@ -1,6 +1,6 @@
-# login
+# Flisk Account (`login`)
 
-`login.flisk.si`: one GitHub sign-in for every Flisk site, and the place connections to other services are made. A site never has its own OAuth app or client secret.
+`login.flisk.si`: Flisk Account: one account for every Flisk site, signed in with GitHub, and the place connections to other services are made. A site never has its own OAuth app or client secret.
 
 Secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SIGNING_KEY`, `STATE_SECRET`. `bun run keys` makes `SIGNING_KEY` and the public key. Deploy by hand with `bun run deploy`. Tests: `bun test`.
 
@@ -12,6 +12,10 @@ Secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SIGNING_KEY`, `STATE_SECRE
 4. The site checks it with the public key (`GET https://login.flisk.si/key`, cacheable) and never holds a secret. See `verifyToken` in `src/token.js`.
 
 Plain sign-in throws the GitHub token away at once. Only the name leaves this Worker.
+
+## For other companies (Sign in with Flisk)
+
+A company outside Flisk uses the same three steps. To register, its exact `https` origin (no port, no wildcard) is added to the `CLIENT_ORIGINS` variable in `wrangler.toml` by pull request, for example `CLIENT_ORIGINS = "https://app.acme.com"`. Only that origin can be returned to, and the token's `aud` is that origin. The integrator guide is in [`flisk-sh/account`](https://github.com/flisk-sh/account) at `/docs`.
 
 ## Connect GitHub (read only)
 

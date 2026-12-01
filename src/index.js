@@ -23,7 +23,7 @@ const ICON_SVG = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><r
 const ICON = `data:image/svg+xml,${ICON_SVG.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/#/g, '%23')}`;
 // The sign-in pages carry redirects and state, so they are never stored; /key is a public value that only changes when the
 // signing key is rotated, so a site may reuse it for a few minutes instead of asking the Worker on every check.
-const PAGE = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="One GitHub sign-in for every Flisk site. Open a Flisk site and press Sign in to return with a token scoped only to that site."><link rel="icon" href="${ICON}"><script defer data-domain="login.flisk.si" src="https://flisk.sh/a.js"></script>`;
+const PAGE = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Flisk Account: one account for every Flisk site. Sign in with GitHub and return with a token scoped only to that site."><link rel="icon" href="${ICON}"><script defer data-domain="login.flisk.si" src="https://flisk.sh/a.js"></script>`;
 
 // Which pages may a visitor be sent back to: https on a flisk.si site, or the flisk.sh docs site itself (that one host only,
 // no other flisk.sh name; it gets its Premium trial key after sign-in). pages.flisk.si is left out on purpose, because
@@ -36,7 +36,10 @@ export function allowedReturn(value, env = {}) {
   if (u.username || u.password) return null;
   const local = env.ALLOW_LOCAL === '1' && u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
   const flisk = u.protocol === 'https:' && (EXTRA.has(u.hostname) || (/^([a-z0-9-]+\.)+flisk\.si$/.test(u.hostname) && !NEVER.has(u.hostname))) && !u.port;
-  return local || flisk ? u : null;
+  // A company outside Flisk is registered by adding its exact https origin to CLIENT_ORIGINS (comma separated, no port, no
+  // wildcard). Only that origin may be returned to; the token's aud is that origin, so no other site can use the token.
+  const client = u.protocol === 'https:' && !u.port && String(env.CLIENT_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean).includes(u.origin);
+  return local || flisk || client ? u : null;
 }
 
 async function hmac(secret, text) {
@@ -47,7 +50,7 @@ async function hmac(secret, text) {
 const cookieOf = (req) => new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(req.headers.get('cookie') || '')?.[1] || '';
 const stateCookie = (value, age) => `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
 const rand = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const fail = (why) => ok(`${PAGE}<title>Sign-in failed</title><p>Sign-in did not work: ${why}. Go back to the site and try again.</p>`, 400);
+const fail = (why) => ok(`${PAGE}<title>Flisk Account: sign-in failed</title><p>Sign-in did not work: ${why}. Go back to the site and try again.</p>`, 400);
 
 export async function handle(req, env, deps = {}) {
   const fetchImpl = deps.fetch || fetch;
@@ -66,12 +69,12 @@ export async function handle(req, env, deps = {}) {
       });
     }
 
-    return ok(`${PAGE}<title>Flisk Login</title><p>One sign-in for every Flisk site. Open a Flisk site and press Sign in.</p>`);
+    return ok(`${PAGE}<title>Flisk Account</title><h1>Flisk Account</h1><p>One account for every Flisk site. Open a Flisk site and press Sign in; you sign in here with GitHub.</p>`);
   }
   if (url.pathname === "/llms.txt") {
-    const content = `# Flisk Login
+    const content = `# Flisk Account
 
-> Flisk Login provides GitHub-based sign-in for Flisk services.
+> Flisk Account is one account for every Flisk service. You sign in with GitHub.
 
 ## Main Website
 - [Flisk](https://flisk.sh/)
