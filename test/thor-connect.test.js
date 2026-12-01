@@ -102,7 +102,7 @@ describe('full connect', () => {
     expect(r.status).toBe(200);
     expect(calls).toHaveLength(1);
     expect(calls[0].u).toBe(THOR_TOKEN);
-    expect(calls[0].init.redirect).toBe('error');
+    expect(calls[0].init.redirect).toBe('manual');
     const sent = new URLSearchParams(calls[0].init.body);
     expect(sent.get('grant_type')).toBe('authorization_code');
     expect(sent.get('code')).toBe('thorcode');
@@ -178,6 +178,6 @@ describe('sealThor', () => {
 
   test('authorizeUrl carries exactly the expected parameters', () => {
     const u = new URL(authorizeUrl({ clientId: 'c', redirectUri: 'r', state: 's', challenge: 'h' }));
-    expect(Object.fromEntries(u.searchParams)).toEqual({ client_id: 'c', redirect_uri: 'r', response_type: 'code', scope: 'openid email profile offline_access', state: 's', code_challenge: 'h', code_challenge_method: 'S256' });
+    expect(Object.fromEntries(u.searchParams)).toEqual({ client_id: 'c', redirect_uri: 'r', response_type: 'code', scope: 'openid email profile offline_access', state: 's', code_challenge: 'h', code_challenge_method: 'S256', resource: 'https://mcp.thorcommerce.io/mcp' });
   });
 });
